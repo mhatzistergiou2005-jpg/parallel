@@ -18,6 +18,21 @@ const accounts = [
   { name: 'Casey Helper', email: 'casey@example.test', password: 'Strong-password-C9!', expectedCareer: 'Healthcare & Wellbeing', answers: { 5: ['health', 'science'], 6: ['helping'], 9: ['helping'] } }
 ];
 
+test('career match percentages reflect quiz scores and remain distinct', () => {
+  const results = CareerEngine.rankCareers(careers, {
+    0: ['creative'],
+    4: ['creative'],
+    7: ['media'],
+    8: ['research']
+  });
+  assert.equal(results[0].name, 'Media & Journalism');
+  assert.equal(results[0].percent, Math.max(...results.map(result => result.percent)));
+  assert.equal(new Set(results.map(result => result.percent)).size, results.length);
+  for (let index = 1; index < results.length; index += 1) {
+    assert.ok(results[index - 1].percent > results[index].percent);
+  }
+});
+
 test('three accounts keep separate, persistent, quiz-driven career experiences', async t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'parallel-career-test-'));
   const databasePath = path.join(directory, 'career.db');
@@ -32,7 +47,10 @@ test('three accounts keep separate, persistent, quiz-driven career experiences',
   });
   const homepage = await fetch(baseUrl);
   assert.equal(homepage.status, 200);
-  assert.match(await homepage.text(), /id="greetingName"/);
+  const homepageHtml = await homepage.text();
+  assert.match(homepageHtml, /id="greetingName"/);
+  assert.match(homepageHtml, /data-view="profile"/);
+  assert.match(homepageHtml, /id="profileForm"/);
   const engineResponse = await fetch(`${baseUrl}/career-engine.js`);
   assert.equal(engineResponse.status, 200);
 
@@ -95,6 +113,7 @@ test('three accounts keep separate, persistent, quiz-driven career experiences',
     const { response, payload } = await request(baseUrl, '/api/me', 'GET', undefined, sessions.get(account.email));
     assert.equal(response.status, 200);
     assert.equal(payload.user.name, account.name);
+    assert.equal(payload.user.email, account.email);
     assert.deepEqual(payload.profile.answers, account.answers);
     assert.equal(payload.profile.selectedCareer, account.expectedCareer);
     assert.deepEqual(payload.profile.completed, { '0-0': true });
@@ -116,6 +135,17 @@ test('three accounts keep separate, persistent, quiz-driven career experiences',
   const returningProfile = await request(baseUrl, '/api/me', 'GET', undefined, returningCookie);
   assert.deepEqual(returningProfile.payload.profile.answers, first.answers);
 
+  const renamed = await request(baseUrl, '/api/profile', 'PUT', {
+    name: 'Avery Updated',
+    answers: first.answers,
+    selectedCareer: 'Media & Journalism',
+    completed: { '0-0': true }
+  }, returningCookie);
+  assert.equal(renamed.response.status, 200);
+  assert.equal(renamed.payload.user.name, 'Avery Updated');
+  const renamedAccount = await request(baseUrl, '/api/me', 'GET', undefined, returningCookie);
+  assert.equal(renamedAccount.payload.user.name, 'Avery Updated');
+
   const retakenAnswers = { 5: ['health', 'science'], 6: ['helping'] };
   const retaken = await request(baseUrl, '/api/profile', 'PUT', {
     answers: retakenAnswers,
@@ -126,6 +156,18 @@ test('three accounts keep separate, persistent, quiz-driven career experiences',
   const updatedRecommendations = CareerEngine.rankCareers(careers, retaken.payload.profile.answers);
   assert.equal(updatedRecommendations[0].name, 'Healthcare & Wellbeing');
   assert.notDeepEqual(updatedRecommendations.map(item => item.name), views.get(first.email).paths);
+
+  const fullQuizAnswers = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [index, ['creative']]));
+  fullQuizAnswers[15] = ['impact'];
+  fullQuizAnswers[17] = ['learning'];
+  fullQuizAnswers[18] = ['integrity'];
+  const fullQuiz = await request(baseUrl, '/api/profile', 'PUT', {
+    answers: fullQuizAnswers,
+    selectedCareer: 'Media & Journalism',
+    completed: {}
+  }, returningCookie);
+  assert.equal(fullQuiz.response.status, 200);
+  assert.deepEqual(fullQuiz.payload.profile.answers, fullQuizAnswers);
 
   const isolated = await request(baseUrl, '/api/me', 'GET', undefined, sessions.get(accounts[1].email));
   assert.deepEqual(isolated.payload.profile.answers, accounts[1].answers);

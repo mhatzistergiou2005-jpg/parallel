@@ -18,11 +18,15 @@ has the link.
 ## What PARALLEL offers
 
 - **Home dashboard** — a personalised overview of progress and next steps.
+- **Greek and English** — choose a language at any time; your selection is saved
+  in your browser without changing quiz answers or progress.
 - **Discover yourself** — an interactive questionnaire based on interests,
   preferences, strengths, and working style.
-- **Career paths** — explore career directions matched to your responses.
+- **Career paths** — explore differentiated, quiz-based career matches and the
+  signals behind them. Personalized sections unlock after you complete the quiz.
 - **Skills map** — identify useful transferable and career-specific skills.
-- **Learn & grow** — discover practical learning activities for your goals.
+- **Learn & grow** — explore linked free courses, training events, guided
+  projects, skill suggestions, and in-app career and skills articles.
 - **My roadmap** — organise small, achievable actions into a clear direction.
 - **PARALLEL AI Guide** — receive guidance based on the signals selected in the
   application. No external API is required.
@@ -46,7 +50,9 @@ reflection and exploration tool, not as a definitive career assessment.
 | `index.html` | Application layout, content, and navigation |
 | `style.css` | Main visual design and responsive styling |
 | `overrides.css` | Additional style adjustments and refinements |
-| `script.js` | Career data, questionnaire logic, interactions, and state |
+| `script.js` | Career data, translations, learning content, questionnaire logic, and state |
+| `career-engine.js` | Quiz-based career ranking, skills, and roadmap logic |
+| `server.js` | Local application server and account profile validation |
 
 ## Running locally
 

@@ -16,7 +16,7 @@ const ANSWER_VALUES = new Set([
   'creative', 'analysis', 'communication', 'organization', 'research', 'business',
   'technology', 'health', 'education', 'finance', 'law', 'science', 'sustainability',
   'helping', 'public', 'entrepreneurship', 'leadership', 'engineering', 'media',
-  'hospitality', 'architecture'
+  'hospitality', 'architecture', 'impact', 'learning', 'integrity'
 ]);
 const CAREER_NAMES = new Set([
   'Digital Marketing', 'Social Media Management', 'Brand Management', 'Market Research',
@@ -166,8 +166,8 @@ function validateProfile(input) {
   const answers = input.answers;
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return null;
   const answerEntries = Object.entries(answers);
-  if (answerEntries.length > 10 || answerEntries.some(([index, values]) =>
-    !/^(?:[0-9])$/.test(index) || !Array.isArray(values) || values.length > 6 ||
+  if (answerEntries.length > 20 || answerEntries.some(([index, values]) =>
+    !/^(?:[0-9]|1[0-9])$/.test(index) || !Array.isArray(values) || values.length > 6 ||
     values.some(value => typeof value !== 'string' || !ANSWER_VALUES.has(value))
   )) return null;
 
@@ -181,7 +181,12 @@ function validateProfile(input) {
     !/^[0-2]-[0-2]$/.test(key) || typeof value !== 'boolean'
   )) return null;
 
-  return { answers, selectedCareer, completed };
+  const profile = { answers, selectedCareer, completed };
+  if (input.name !== undefined) {
+    if (typeof input.name !== 'string' || input.name.trim().length < 1 || input.name.trim().length > 80) return null;
+    profile.name = input.name.trim();
+  }
+  return profile;
 }
 
 function createApp(options = {}) {
@@ -313,7 +318,12 @@ function createApp(options = {}) {
         SET answers = ?, selected_career = ?, completed = ?, updated_at = ?
         WHERE user_id = ?
       `).run(JSON.stringify(profile.answers), profile.selectedCareer, JSON.stringify(profile.completed), Date.now(), user.id);
-      jsonResponse(response, 200, { profile });
+      if (profile.name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(profile.name, user.id);
+      const { name, ...savedProfile } = profile;
+      jsonResponse(response, 200, {
+        profile: savedProfile,
+        ...(name ? { user: { ...cleanUser(user), name } } : {})
+      });
       return;
     }
 

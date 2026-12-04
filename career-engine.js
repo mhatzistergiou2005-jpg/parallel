@@ -18,12 +18,20 @@
   function rankCareers(careers, answers) {
     const chosen = selectedAnswers(answers);
     if (!chosen.length) return [];
-    return Object.entries(careers).map(([name, career]) => {
+    const ranked = Object.entries(careers).map(([name, career]) => {
       const matchedSignals = [...new Set(chosen.filter(answer => career.signals.includes(answer)))];
       const score = matchedSignals.reduce((total, signal) => total + chosen.filter(answer => answer === signal).length, 0);
-      return { name, career, score, matchedSignals, percent: Math.min(96, 52 + score * 7) };
+      return { name, career, score, matchedSignals };
     }).filter(result => result.score > 0)
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    const bestScore = ranked[0]?.score || 1;
+    let previousPercent = 97;
+    return ranked.map(result => {
+      const scorePercent = Math.round(42 + 48 * result.score / bestScore);
+      const percent = Math.max(20, Math.min(96, scorePercent, previousPercent - 1));
+      previousPercent = percent;
+      return { ...result, percent };
+    });
   }
 
   function groupSkills(career, answers) {
